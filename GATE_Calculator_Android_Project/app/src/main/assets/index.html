@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GATE Official Virtual Scientific Calculator (TCS iON)</title>
+  <style>
+    :root {
+      --bg-page: #dce2e8;
+      --calc-bg: #e5e7eb;
+      --calc-border: #aeb6bf;
+      --header-top: #4b8cd1;
+      --header-bot: #2e6da4;
+      --display-bg: #ffffff;
+      --display-border: #b4bcc4;
+      --btn-sci-top: #f7f7f7;
+      --btn-sci-bot: #e3e5e8;
+      --btn-sci-border: #b9bec4;
+      --btn-num-top: #ffffff;
+      --btn-num-bot: #f2f4f7;
+      --btn-num-border: #b9bec4;
+      --btn-red-top: #e25d59;
+      --btn-red-bot: #c9302c;
+      --btn-red-border: #ac2925;
+      --btn-green-top: #63c163;
+      --btn-green-bot: #449d44;
+      --btn-green-border: #398439;
+      --text-main: #1c1e21;
+      --text-muted: #5b636a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg-page);
+      font-family: Arial, Helvetica, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Main Calculator Shell */
+    .calc-shell {
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      max-width: 480px;
+      background: var(--calc-bg);
+      border: 1px solid var(--calc-border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16);
+    }
+
+    /* Desktop / Wide or 11-Col Mode */
+    .calc-shell.mode-exam {
+      max-width: 680px;
+      height: auto;
+      max-height: 100dvh;
+      border-radius: 6px;
+    }
+
+    @media (min-width: 640px) {
+      .calc-shell:not(.force-mobile) {
+        max-width: 660px;
+        height: auto;
+        max-height: 96dvh;
+        border-radius: 6px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .calc-shell:not(.force-mobile) {
+        max-width: 100%;
+        width: 100%;
+        height: 100dvh;
+        border-radius: 0;
+      }
+    }
+
+    /* Blue Official TCS iON Header */
+    .calc-header {
+      background: linear-gradient(180deg, var(--header-top) 0%, var(--header-bot) 100%);
+      color: #ffffff;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+      border-bottom: 1px solid #245580;
+    }
+
+    .header-title {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .hdr-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.42);
+      border-radius: 3px;
+      padding: 3px 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
+      line-height: 1.25;
+      transition: background 0.12s;
+    }
+
+    .hdr-btn:active, .hdr-btn:hover {
+      background: rgba(255, 255, 255, 0.3);
+    }
+
+    /* Dual Display Area */
+    .display-wrap {
+      padding: 6px 8px 5px;
+      background: var(--calc-bg);
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .display-box {
+      background: var(--display-bg);
+      border: 1px solid var(--display-border);
+      border-radius: 2px;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+      display: flex;
+      align-items: center;
+      padding: 0 8px;
+      overflow: hidden;
+    }
+
+    .expr-box {
+      height: 28px;
+    }
+
+    .expr-text {
+      width: 100%;
+      text-align: right;
+      font-size: 13px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      font-family: "Consolas", "Courier New", monospace;
+    }
+
+    .expr-text::-webkit-scrollbar {
+      display: none;
+    }
+
+    .main-box {
+      height: 40px;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .mem-badge {
+      font-size: 12px;
+      font-weight: 700;
+      color: #2e6da4;
+      background: #e8f1fa;
+      border: 1px solid #b8d4f0;
+      border-radius: 2px;
+      padding: 1px 5px;
+      visibility: hidden;
+      flex-shrink: 0;
+    }
+
+    .mem-badge.active {
+      visibility: visible;
+    }
+
+    .main-text {
+      flex: 1;
+      text-align: right;
+      font-size: 22px;
+      font-weight: 700;
+      color: #111111;
+      white-space: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      font-family: "Consolas", "Courier New", monospace;
+    }
+
+    .main-text::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Keypad Container */
+    .keypad-body {
+      flex: 1;
+      min-height: 0;
+      padding: 2px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    /* Top Control Strip (Mobile Portrait: mod + Deg/Rad + MC..M-) */
+    .top-strip {
+      display: grid;
+      grid-template-columns: 1.05fr 2.15fr repeat(5, 1fr);
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    /* Mode Radio Box */
+    .angle-box {
+      background: #f4f5f7;
+      border: 1px solid var(--btn-sci-border);
+      border-radius: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 0 3px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #222;
+      min-height: 34px;
+    }
+
+    .angle-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      padding: 2px 3px;
+      touch-action: manipulation;
+    }
+
+    .angle-opt input[type="radio"] {
+      margin: 0;
+      accent-color: #2e6da4;
+      width: 13px;
+      height: 13px;
+      cursor: pointer;
+    }
+
+    /* Panels wrapper: stacked on mobile portrait, side-by-side on wide/exam */
+    .panels-wrap {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sci-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 4px;
+      flex: 1.05;
+      min-height: 0;
+    }
+
+    .num-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      grid-template-rows: repeat(5, 1fr);
+      gap: 4px;
+      flex: 1.2;
+      min-height: 0;
+    }
+
+    /* Side-by-Side Official 11-Column Layout */
+    .calc-shell.mode-exam .top-strip {
+      grid-template-columns: 1fr 2fr 3fr repeat(5, 1fr);
+    }
+
+    .calc-shell.mode-exam .top-spacer {
+      display: block;
+    }
+
+    .top-spacer {
+      display: none;
+    }
+
+    .calc-shell.mode-exam .panels-wrap {
+      flex-direction: row;
+      gap: 5px;
+    }
+
+    .calc-shell.mode-exam .sci-grid {
+      flex: 6;
+    }
+
+    .calc-shell.mode-exam .num-grid {
+      flex: 5;
+    }
+
+    .calc-shell.mode-exam .key {
+      min-height: 36px;
+    }
+
+    /* Auto-switch to 11-col on wide screens or landscape phones unless forced mobile */
+    @media (min-width: 640px) {
+      .calc-shell:not(.force-mobile) .top-strip {
+        grid-template-columns: 1fr 2fr 3fr repeat(5, 1fr);
+      }
+      .calc-shell:not(.force-mobile) .top-spacer {
+        display: block;
+      }
+      .calc-shell:not(.force-mobile) .panels-wrap {
+        flex-direction: row;
+        gap: 5px;
+      }
+      .calc-shell:not(.force-mobile) .sci-grid {
+        flex: 6;
+      }
+      .calc-shell:not(.force-mobile) .num-grid {
+        flex: 5;
+      }
+      .calc-shell:not(.force-mobile) .key {
+        min-height: 38px;
+      }
+    }
+
+    @media (orientation: landscape) and (max-height: 520px) {
+      .calc-shell:not(.force-mobile) .top-strip {
+        grid-template-columns: 1fr 2fr 3fr repeat(5, 1fr);
+      }
+      .calc-shell:not(.force-mobile) .top-spacer {
+        display: block;
+      }
+      .calc-shell:not(.force-mobile) .panels-wrap {
+        flex-direction: row;
+        gap: 4px;
+      }
+      .calc-shell:not(.force-mobile) .sci-grid {
+        flex: 6;
+      }
+      .calc-shell:not(.force-mobile) .num-grid {
+        flex: 5;
+      }
+      .calc-shell:not(.force-mobile) .expr-box {
+        height: 22px;
+      }
+      .calc-shell:not(.force-mobile) .main-box {
+        height: 30px;
+      }
+      .calc-shell:not(.force-mobile) .main-text {
+        font-size: 18px;
+      }
+      .calc-shell:not(.force-mobile) .calc-header {
+        padding: 4px 8px;
+      }
+      .calc-shell:not(.force-mobile) .angle-box {
+        min-height: 28px;
+      }
+    }
+
+    /* Official TCS iON Key Styling */
+    .key {
+      appearance: none;
+      border-radius: 3px;
+      border: 1px solid var(--btn-sci-border);
+      background: linear-gradient(180deg, var(--btn-sci-top) 0%, var(--btn-sci-bot) 100%);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 1px;
+      line-height: 1;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 1px 1px rgba(0, 0, 0, 0.06);
+      transition: transform 0.05s ease, filter 0.08s ease;
+      min-width: 0;
+    }
+
+    .key:active {
+      transform: translateY(1px);
+      filter: brightness(0.92);
+    }
+
+    .key.num {
+      background: linear-gradient(180deg, var(--btn-num-top) 0%, var(--btn-num-bot) 100%);
+      border-color: var(--btn-num-border);
+      font-size: 16px;
+      color: #111111;
+    }
+
+    .key.op {
+      font-size: 15px;
+      color: #1b2838;
+    }
+
+    .key.mem {
+      font-size: 11.5px;
+      color: #1f3b5c;
+    }
+
+    .key.red {
+      background: linear-gradient(180deg, var(--btn-red-top) 0%, var(--btn-red-bot) 100%);
+      border-color: var(--btn-red-border);
+      color: #ffffff;
+      font-size: 15px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+    }
+
+    .key.green {
+      background: linear-gradient(180deg, var(--btn-green-top) 0%, var(--btn-green-bot) 100%);
+      border-color: var(--btn-green-border);
+      color: #ffffff;
+      font-size: 20px;
+      box-shadow: 0 1px 0 rgba(255, 255, 255, 0.25) inset;
+    }
+
+    .key.span-col-2 {
+      grid-column: span 2;
+    }
+
+    .key.span-row-2 {
+      grid-row: span 2;
+    }
+
+    .key sup {
+      font-size: 0.68em;
+      line-height: 0;
+      transform: translateY(-0.38em);
+      margin-left: 1px;
+    }
+
+    .key sub {
+      font-size: 0.68em;
+      line-height: 0;
+      transform: translateY(0.32em);
+      margin-left: 1px;
+    }
+
+    /* Compact text for 11-col on very narrow portrait screens */
+    @media (max-width: 480px) {
+      .calc-shell.mode-exam .key {
+        font-size: 9.5px;
+        padding: 1px 0;
+      }
+      .calc-shell.mode-exam .key.num {
+        font-size: 12px;
+      }
+      .calc-shell.mode-exam .angle-box {
+        font-size: 9px;
+      }
+      .calc-shell.mode-exam .top-strip {
+        grid-template-columns: 1fr 2.4fr 2.6fr repeat(5, 1fr);
+        gap: 2px;
+      }
+      .calc-shell.mode-exam .sci-grid,
+      .calc-shell.mode-exam .num-grid {
+        gap: 2px;
+      }
+    }
+
+    @media (max-width: 375px) {
+      .key {
+        font-size: 11px;
+      }
+      .key.num {
+        font-size: 15px;
+      }
+      .angle-box {
+        font-size: 10.5px;
+      }
+      .main-text {
+        font-size: 20px;
+      }
+    }
+
+    /* Help Modal (Official TCS iON Instructions) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 6px;
+      width: 100%;
+      max-width: 440px;
+      max-height: 86dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-head {
+      background: linear-gradient(180deg, var(--header-top) 0%, var(--header-bot) 100%);
+      color: #ffffff;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .modal-close {
+      background: rgba(255, 255, 255, 0.2);
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      color: #ffffff;
+      border-radius: 3px;
+      padding: 2px 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: #2c3e50;
+    }
+
+    .modal-body h4 {
+      color: #2e6da4;
+      margin: 10px 0 4px;
+      font-size: 13px;
+    }
+
+    .modal-body h4:first-child {
+      margin-top: 0;
+    }
+
+    .modal-body ul {
+      padding-left: 18px;
+      margin-bottom: 6px;
+    }
+
+    .modal-body li {
+      margin-bottom: 3px;
+    }
+
+    .tip-code {
+      background: #eef3f8;
+      border: 1px solid #d0dce8;
+      border-radius: 3px;
+      padding: 1px 4px;
+      font-family: "Consolas", monospace;
+      font-size: 11.5px;
+      color: #1a3a5c;
+    }
+  </style>
+</head>
+<body>
+  <main class="calc-shell" id="calcShell" aria-label="GATE Official Scientific Calculator">
+    <!-- Blue TCS iON Title Bar -->
+    <header class="calc-header">
+      <div class="header-title">Scientific Calculator</div>
+      <div class="header-actions">
+        <button type="button" class="hdr-btn" id="btnLayoutToggle" title="Switch between Mobile-Fit and Official 11-Column Exam View">11-Col View</button>
+        <button type="button" class="hdr-btn" id="btnHelp">Help</button>
+      </div>
+    </header>
+
+    <!-- Dual Display -->
+    <section class="display-wrap" aria-live="polite">
+      <div class="display-box expr-box">
+        <div class="expr-text" id="exprDisplay"></div>
+      </div>
+      <div class="display-box main-box">
+        <span class="mem-badge" id="memBadge">M</span>
+        <div class="main-text" id="mainDisplay">0</div>
+      </div>
+    </section>
+
+    <!-- Keypad Body -->
+    <section class="keypad-body">
+      <!-- Row 1: mod | Deg/Rad | (spacer in 11-col) | MC MR MS M+ M- -->
+      <div class="top-strip">
+        <button type="button" class="key" data-op="mod">mod</button>
+        <div class="angle-box" role="radiogroup" aria-label="Angle Unit">
+          <label class="angle-opt">
+            <input type="radio" name="angleUnit" value="deg" id="radioDeg" checked />
+            <span>Deg</span>
+          </label>
+          <label class="angle-opt">
+            <input type="radio" name="angleUnit" value="rad" id="radioRad" />
+            <span>Rad</span>
+          </label>
+        </div>
+        <div class="top-spacer" aria-hidden="true"></div>
+        <button type="button" class="key mem" data-mem="MC">MC</button>
+        <button type="button" class="key mem" data-mem="MR">MR</button>
+        <button type="button" class="key mem" data-mem="MS">MS</button>
+        <button type="button" class="key mem" data-mem="M+">M+</button>
+        <button type="button" class="key mem" data-mem="M-">M-</button>
+      </div>
+
+      <!-- Main Panels: Exact 6x5 Scientific Block + Exact 5x5 Numpad Block -->
+      <div class="panels-wrap">
+        <!-- Left 6x5 Scientific Keys (Exact TCS iON Order) -->
+        <div class="sci-grid">
+          <!-- Row 2 Left -->
+          <button type="button" class="key" data-fn="sinh">sinh</button>
+          <button type="button" class="key" data-fn="cosh">cosh</button>
+          <button type="button" class="key" data-fn="tanh">tanh</button>
+          <button type="button" class="key" data-action="exp">Exp</button>
+          <button type="button" class="key" data-paren="(">(</button>
+          <button type="button" class="key" data-paren=")">)</button>
+
+          <!-- Row 3 Left -->
+          <button type="button" class="key" data-fn="asinh">sinh<sup>-1</sup></button>
+          <button type="button" class="key" data-fn="acosh">cosh<sup>-1</sup></button>
+          <button type="button" class="key" data-fn="atanh">tanh<sup>-1</sup></button>
+          <button type="button" class="key" data-fn="log2">log<sub>2</sub>x</button>
+          <button type="button" class="key" data-fn="ln">ln</button>
+          <button type="button" class="key" data-fn="log10">log</button>
+
+          <!-- Row 4 Left -->
+          <button type="button" class="key" data-const="pi">&pi;</button>
+          <button type="button" class="key" data-const="e">e</button>
+          <button type="button" class="key" data-fn="fact">n!</button>
+          <button type="button" class="key" data-op="logyx">log<sub>y</sub>x</button>
+          <button type="button" class="key" data-fn="ex">e<sup>x</sup></button>
+          <button type="button" class="key" data-fn="10x">10<sup>x</sup></button>
+
+          <!-- Row 5 Left -->
+          <button type="button" class="key" data-fn="sin">sin</button>
+          <button type="button" class="key" data-fn="cos">cos</button>
+          <button type="button" class="key" data-fn="tan">tan</button>
+          <button type="button" class="key" data-op="pow">x<sup>y</sup></button>
+          <button type="button" class="key" data-fn="cube">x<sup>3</sup></button>
+          <button type="button" class="key" data-fn="sqr">x<sup>2</sup></button>
+
+          <!-- Row 6 Left -->
+          <button type="button" class="key" data-fn="asin">sin<sup>-1</sup></button>
+          <button type="button" class="key" data-fn="acos">cos<sup>-1</sup></button>
+          <button type="button" class="key" data-fn="atan">tan<sup>-1</sup></button>
+          <button type="button" class="key" data-op="yroot"><sup>y</sup>&radic;x</button>
+          <button type="button" class="key" data-fn="cbrt"><sup>3</sup>&radic;x</button>
+          <button type="button" class="key" data-fn="abs">|x|</button>
+        </div>
+
+        <!-- Right 5x5 Numpad & Basic Ops (Exact TCS iON Order) -->
+        <div class="num-grid">
+          <!-- Row 2 Right -->
+          <button type="button" class="key red span-col-2" data-action="backspace" aria-label="Backspace">&larr;</button>
+          <button type="button" class="key red" data-action="clear">C</button>
+          <button type="button" class="key" data-action="negate">+/-</button>
+          <button type="button" class="key" data-fn="sqrt">&radic;</button>
+
+          <!-- Row 3 Right -->
+          <button type="button" class="key num" data-digit="7">7</button>
+          <button type="button" class="key num" data-digit="8">8</button>
+          <button type="button" class="key num" data-digit="9">9</button>
+          <button type="button" class="key op" data-op="/">/</button>
+          <button type="button" class="key" data-action="percent">%</button>
+
+          <!-- Row 4 Right -->
+          <button type="button" class="key num" data-digit="4">4</button>
+          <button type="button" class="key num" data-digit="5">5</button>
+          <button type="button" class="key num" data-digit="6">6</button>
+          <button type="button" class="key op" data-op="*">*</button>
+          <button type="button" class="key" data-fn="inv">1/x</button>
+
+          <!-- Row 5 Right -->
+          <button type="button" class="key num" data-digit="1">1</button>
+          <button type="button" class="key num" data-digit="2">2</button>
+          <button type="button" class="key num" data-digit="3">3</button>
+          <button type="button" class="key op" data-op="-">-</button>
+          <button type="button" class="key green span-row-2" data-action="equals">=</button>
+
+          <!-- Row 6 Right -->
+          <button type="button" class="key num span-col-2" data-digit="0">0</button>
+          <button type="button" class="key num" data-digit=".">.</button>
+          <button type="button" class="key op" data-op="+">+</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Official TCS iON Calculator Instructions Modal -->
+  <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <span id="helpTitle">GATE Calculator Instructions (TCS iON)</span>
+        <button type="button" class="modal-close" id="btnCloseHelp">Close</button>
+      </div>
+      <div class="modal-body">
+        <h4>Post-Fix Input Rule (Important!)</h4>
+        <p>Like the official GATE TCS iON calculator, unary functions apply immediately to the number already on screen:</p>
+        <ul>
+          <li><strong>sin(30&deg;):</strong> Select <strong>Deg</strong>, press <span class="tip-code">3</span> <span class="tip-code">0</span> then <span class="tip-code">sin</span> &rarr; <strong>0.5</strong></li>
+          <li><strong>log<sub>10</sub>(1000):</strong> Press <span class="tip-code">1000</span> then <span class="tip-code">log</span> &rarr; <strong>3</strong></li>
+          <li><strong>log<sub>2</sub>(8):</strong> Press <span class="tip-code">8</span> then <span class="tip-code">log<sub>2</sub>x</span> &rarr; <strong>3</strong></li>
+          <li><strong>log<sub>y</sub>(x) (e.g. log<sub>3</sub>81):</strong> Press <span class="tip-code">81</span> <span class="tip-code">log<sub>y</sub>x</span> <span class="tip-code">3</span> <span class="tip-code">=</span> &rarr; <strong>4</strong></li>
+          <li><strong><sup>y</sup>&radic;x (e.g. <sup>4</sup>&radic;16):</strong> Press <span class="tip-code">16</span> <span class="tip-code"><sup>y</sup>&radic;x</span> <span class="tip-code">4</span> <span class="tip-code">=</span> &rarr; <strong>2</strong></li>
+          <li><strong>Scientific Notation (3.2 &times; 10<sup>-4</sup>):</strong> Press <span class="tip-code">3.2</span> <span class="tip-code">Exp</span> <span class="tip-code">+/-</span> <span class="tip-code">4</span></li>
+        </ul>
+
+        <h4>Do's</h4>
+        <ul>
+          <li>Press <strong>[C]</strong> before starting a new calculation.</li>
+          <li>Select <strong>Deg</strong> or <strong>Rad</strong> before trigonometric calculations.</li>
+          <li>Use parentheses <strong>( )</strong> to group complex expressions clearly.</li>
+          <li>Use <strong>MS</strong>, <strong>MR</strong>, <strong>M+</strong>, <strong>M-</strong>, and <strong>MC</strong> to store intermediate results.</li>
+        </ul>
+
+        <h4>Exam Limitations</h4>
+        <ul>
+          <li>Physical keyboard input is disabled in the official GATE exam; practice tapping on-screen keys.</li>
+          <li>Supported value range: 10<sup>-323</sup> to 10<sup>308</sup>. Factorial supported up to 170!.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // DOM elements
+      const calcShell = document.getElementById('calcShell');
+      const exprDisplay = document.getElementById('exprDisplay');
+      const mainDisplay = document.getElementById('mainDisplay');
+      const memBadge = document.getElementById('memBadge');
+      const radioDeg = document.getElementById('radioDeg');
+      const radioRad = document.getElementById('radioRad');
+      const btnLayoutToggle = document.getElementById('btnLayoutToggle');
+      const btnHelp = document.getElementById('btnHelp');
+      const btnCloseHelp = document.getElementById('btnCloseHelp');
+      const helpModal = document.getElementById('helpModal');
+
+      // Calculator State
+      // tokens: array of { type: 'num'|'op'|'lparen'|'rparen', value: number|string, label: string }
+      const state = {
+        tokens: [],
+        currentInput: '0',
+        isEntering: false,      // true while typing digits / Exp
+        justEvaluated: false,   // true right after '='
+        justUnary: false,       // true right after unary fn or constant or ')'
+        unaryLabel: null,       // display label for current computed operand (e.g. 'sin(30)')
+        error: false,
+        memory: 0,
+        hasMemory: false,
+        angleUnit: 'deg',       // 'deg' | 'rad'
+        examMode: false         // manual toggle for 11-col on mobile portrait
+      };
+
+      // Clean floating point noise (matches TCS iON precision cleanly)
+      function cleanNumber(num) {
+        if (!Number.isFinite(num)) return num;
+        if (Math.abs(num) < 1e-15 && num !== 0) {
+          // Preserve very small intentional numbers like 1e-20, only snap trig near-zero
+          return num;
+        }
+        return parseFloat(num.toPrecision(14));
+      }
+
+      function snapTrigZero(num) {
+        if (!Number.isFinite(num)) return num;
+        if (Math.abs(num) < 1e-12) return 0;
+        if (Math.abs(num - 1) < 1e-12) return 1;
+        if (Math.abs(num + 1) < 1e-12) return -1;
+        if (Math.abs(num - 0.5) < 1e-12) return 0.5;
+        if (Math.abs(num + 0.5) < 1e-12) return -0.5;
+        return cleanNumber(num);
+      }
+
+      function formatDisplay(num) {
+        if (typeof num === 'string') return num;
+        if (Number.isNaN(num)) return 'Error';
+        if (!Number.isFinite(num)) return num > 0 ? 'Infinity' : '-Infinity';
+        if (num === 0) return '0';
+
+        const absVal = Math.abs(num);
+        if (absVal >= 1e14 || (absVal > 0 && absVal < 1e-7)) {
+          return num.toExponential(10).replace(/\.?0+e/, 'e');
+        }
+        const cleaned = cleanNumber(num);
+        return String(cleaned);
+      }
+
+      function getCurrentValue() {
+        const val = Number(state.currentInput);
+        return Number.isNaN(val) ? 0 : val;
+      }
+
+      function opSymbol(op) {
+        switch (op) {
+          case '+': return ' + ';
+          case '-': return ' - ';
+          case '*': return ' * ';
+          case '/': return ' / ';
+          case 'mod': return ' mod ';
+          case 'pow': return ' ^ ';
+          case 'yroot': return ' yroot ';
+          case 'logyx': return ' logBase ';
+          default: return ' ' + op + ' ';
+        }
+      }
+
+      function render() {
+        // Build top expression bar
+        let exprStr = state.tokens.map(t => {
+          if (t.type === 'op') return opSymbol(t.value);
+          if (t.type === 'lparen') return '(';
+          if (t.type === 'rparen') return ')';
+          return t.label;
+        }).join('');
+
+        if (state.unaryLabel) {
+          exprStr += state.unaryLabel;
+        }
+
+        exprDisplay.textContent = exprStr;
+        exprDisplay.scrollLeft = exprDisplay.scrollWidth;
+
+        mainDisplay.textContent = state.error ? state.currentInput : state.currentInput;
+        mainDisplay.scrollLeft = mainDisplay.scrollWidth;
+
+        memBadge.classList.toggle('active', state.hasMemory);
+      }
+
+      function setError(msg) {
+        state.error = true;
+        state.currentInput = msg || 'Error';
+        state.tokens = [];
+        state.isEntering = false;
+        state.justEvaluated = false;
+        state.justUnary = false;
+        state.unaryLabel = null;
+        render();
+      }
+
+      function clearAll() {
+        state.tokens = [];
+        state.currentInput = '0';
+        state.isEntering = false;
+        state.justEvaluated = false;
+        state.justUnary = false;
+        state.unaryLabel = null;
+        state.error = false;
+        render();
+      }
+
+      // Shunting-yard expression evaluator with proper precedence
+      function precedence(op) {
+        switch (op) {
+          case '+':
+          case '-': return 1;
+          case '*':
+          case '/':
+          case 'mod': return 2;
+          case 'pow':
+          case 'yroot':
+          case 'logyx': return 3;
+          default: return 0;
+        }
+      }
+
+      function isRightAssociative(op) {
+        return op === 'pow';
+      }
+
+      function applyBinary(op, a, b) {
+        switch (op) {
+          case '+': return cleanNumber(a + b);
+          case '-': return cleanNumber(a - b);
+          case '*': return cleanNumber(a * b);
+          case '/':
+            if (b === 0) return a === 0 ? NaN : (a > 0 ? Infinity : -Infinity);
+            return cleanNumber(a / b);
+          case 'mod':
+            if (b === 0) return NaN;
+            return cleanNumber(a % b);
+          case 'pow':
+            return cleanNumber(Math.pow(a, b));
+          case 'yroot':
+            if (b === 0) return NaN;
+            if (a < 0) {
+              // Odd integer root of negative number
+              const roundedB = Math.round(b);
+              if (Math.abs(b - roundedB) < 1e-12 && Math.abs(roundedB % 2) === 1) {
+                return cleanNumber(-Math.pow(-a, 1 / roundedB));
+              }
+              return NaN;
+            }
+            return cleanNumber(Math.pow(a, 1 / b));
+          case 'logyx':
+            // Official TCS iON: x log_y x y => log_base_y(x) = ln(x) / ln(y)
+            if (a <= 0 || b <= 0 || b === 1) return NaN;
+            return cleanNumber(Math.log(a) / Math.log(b));
+          default:
+            return NaN;
+        }
+      }
+
+      function evaluateTokens(tokens) {
+        const values = [];
+        const ops = [];
+
+        function popAndApply() {
+          const op = ops.pop();
+          if (values.length < 2) return false;
+          const b = values.pop();
+          const a = values.pop();
+          values.push(applyBinary(op, a, b));
+          return true;
+        }
+
+        for (let i = 0; i < tokens.length; i++) {
+          const tok = tokens[i];
+          if (tok.type === 'num') {
+            values.push(tok.value);
+          } else if (tok.type === 'lparen') {
+            ops.push('(');
+          } else if (tok.type === 'rparen') {
+            while (ops.length > 0 && ops[ops.length - 1] !== '(') {
+              if (!popAndApply()) return NaN;
+            }
+            if (ops.length > 0 && ops[ops.length - 1] === '(') {
+              ops.pop();
+            }
+          } else if (tok.type === 'op') {
+            const op = tok.value;
+            while (
+              ops.length > 0 &&
+              ops[ops.length - 1] !== '(' &&
+              (precedence(ops[ops.length - 1]) > precedence(op) ||
+                (precedence(ops[ops.length - 1]) === precedence(op) && !isRightAssociative(op)))
+            ) {
+              if (!popAndApply()) return NaN;
+            }
+            ops.push(op);
+          }
+        }
+
+        while (ops.length > 0) {
+          const top = ops[ops.length - 1];
+          if (top === '(') {
+            ops.pop();
+            continue;
+          }
+          if (!popAndApply()) return NaN;
+        }
+
+        return values.length === 1 ? values[0] : NaN;
+      }
+
+      function openParenCount() {
+        let count = 0;
+        for (const t of state.tokens) {
+          if (t.type === 'lparen') count++;
+          else if (t.type === 'rparen') count--;
+        }
+        return count;
+      }
+
+      // Input Digit / Decimal
+      function handleDigit(d) {
+        if (state.error) clearAll();
+
+        if (state.justEvaluated || state.justUnary) {
+          if (state.justEvaluated) {
+            state.tokens = [];
+          }
+          // If last token was ')', start fresh
+          if (state.tokens.length > 0 && state.tokens[state.tokens.length - 1].type === 'rparen') {
+            state.tokens = [];
+          }
+          state.currentInput = (d === '.') ? '0.' : d;
+          state.isEntering = true;
+          state.justEvaluated = false;
+          state.justUnary = false;
+          state.unaryLabel = null;
+          render();
+          return;
+        }
+
+        if (!state.isEntering) {
+          state.currentInput = (d === '.') ? '0.' : d;
+          state.isEntering = true;
+          render();
+          return;
+        }
+
+        // Handle scientific notation exponent typing (e.g. 3.2e+0)
+        const eIdx = state.currentInput.indexOf('e');
+        if (eIdx !== -1) {
+          if (d === '.') return; // No decimal in exponent
+          const mantissa = state.currentInput.slice(0, eIdx + 2); // includes 'e+' or 'e-'
+          const expPart = state.currentInput.slice(eIdx + 2);
+          if (expPart.length >= 3) return;
+          const nextExp = (expPart === '0') ? d : expPart + d;
+          state.currentInput = mantissa + nextExp;
+          render();
+          return;
+        }
+
+        if (d === '.') {
+          if (state.currentInput.includes('.')) return;
+          state.currentInput += '.';
+        } else {
+          if (state.currentInput.replace('-', '').replace('.', '').length >= 16) return;
+          if (state.currentInput === '0') {
+            state.currentInput = d;
+          } else if (state.currentInput === '-0') {
+            state.currentInput = '-' + d;
+          } else {
+            state.currentInput += d;
+          }
+        }
+        render();
+      }
+
+      function handleExp() {
+        if (state.error) clearAll();
+        if (state.justEvaluated) {
+          state.tokens = [];
+          state.justEvaluated = false;
+        }
+        if (state.currentInput.includes('e')) return;
+        if (!state.isEntering && !state.justUnary) {
+          state.currentInput = '0e+0';
+        } else {
+          const val = state.currentInput.endsWith('.') ? state.currentInput.slice(0, -1) : state.currentInput;
+          state.currentInput = val + 'e+0';
+        }
+        state.isEntering = true;
+        state.justUnary = false;
+        state.unaryLabel = null;
+        render();
+      }
+
+      function handleNegate() {
+        if (state.error) return;
+        const eIdx = state.currentInput.indexOf('e');
+        if (eIdx !== -1 && state.isEntering) {
+          // Toggle sign of exponent
+          const sign = state.currentInput[eIdx + 1];
+          const newSign = sign === '+' ? '-' : '+';
+          state.currentInput = state.currentInput.slice(0, eIdx + 1) + newSign + state.currentInput.slice(eIdx + 2);
+          render();
+          return;
+        }
+
+        if (state.currentInput === '0') return;
+        if (state.currentInput.startsWith('-')) {
+          state.currentInput = state.currentInput.slice(1);
+        } else {
+          state.currentInput = '-' + state.currentInput;
+        }
+        if (state.unaryLabel) {
+          state.unaryLabel = 'negate(' + state.unaryLabel + ')';
+        }
+        render();
+      }
+
+      function handleBackspace() {
+        if (state.error) {
+          clearAll();
+          return;
+        }
+        if (!state.isEntering) return;
+
+        const eIdx = state.currentInput.indexOf('e');
+        if (eIdx !== -1) {
+          const expPart = state.currentInput.slice(eIdx + 2);
+          if (expPart.length > 1) {
+            state.currentInput = state.currentInput.slice(0, -1);
+          } else if (expPart !== '0') {
+            state.currentInput = state.currentInput.slice(0, eIdx + 2) + '0';
+          } else {
+            state.currentInput = state.currentInput.slice(0, eIdx);
+          }
+          render();
+          return;
+        }
+
+        if (state.currentInput.length <= 1 || (state.currentInput.length === 2 && state.currentInput.startsWith('-'))) {
+          state.currentInput = '0';
+        } else {
+          state.currentInput = state.currentInput.slice(0, -1);
+        }
+        render();
+      }
+
+      function handleConstant(c) {
+        if (state.error) clearAll();
+        if (state.justEvaluated) {
+          state.tokens = [];
+          state.justEvaluated = false;
+        }
+        const val = c === 'pi' ? Math.PI : Math.E;
+        state.currentInput = formatDisplay(val);
+        state.isEntering = false;
+        state.justUnary = true;
+        state.unaryLabel = c === 'pi' ? 'π' : 'e';
+        render();
+      }
+
+      // Factorial helper
+      function factorial(n) {
+        if (!Number.isFinite(n) || n < 0 || Math.floor(n) !== n) return NaN;
+        if (n > 170) return Infinity;
+        let res = 1;
+        for (let i = 2; i <= n; i++) res *= i;
+        return res;
+      }
+
+      // Post-Fix Unary Functions (Official TCS iON behavior)
+      function handleUnary(fn) {
+        if (state.error) return;
+
+        // If the previous token was ')', evaluate that parenthesized sub-expression first and apply fn to it!
+        if (state.tokens.length > 0 && state.tokens[state.tokens.length - 1].type === 'rparen' && !state.isEntering && !state.unaryLabel) {
+          // Find matching '('
+          let depth = 0;
+          let startIdx = -1;
+          for (let i = state.tokens.length - 1; i >= 0; i--) {
+            if (state.tokens[i].type === 'rparen') depth++;
+            else if (state.tokens[i].type === 'lparen') {
+              depth--;
+              if (depth === 0) {
+                startIdx = i;
+                break;
+              }
+            }
+          }
+          if (startIdx !== -1) {
+            const subTokens = state.tokens.splice(startIdx);
+            const subVal = evaluateTokens(subTokens);
+            const subLabel = subTokens.map(t => t.type === 'op' ? opSymbol(t.value) : (t.type === 'lparen' ? '(' : (t.type === 'rparen' ? ')' : t.label))).join('');
+            state.currentInput = formatDisplay(subVal);
+            state.unaryLabel = subLabel;
+          }
+        }
+
+        const x = getCurrentValue();
+        const rawLabel = state.unaryLabel || state.currentInput;
+        const toRad = v => (state.angleUnit === 'deg' ? (v * Math.PI) / 180 : v);
+        const fromRad = v => (state.angleUnit === 'deg' ? (v * 180) / Math.PI : v);
+
+        let res;
+        let fnName = fn;
+
+        switch (fn) {
+          case 'sin':
+            res = snapTrigZero(Math.sin(toRad(x)));
+            fnName = state.angleUnit === 'deg' ? 'sind' : 'sinr';
+            break;
+          case 'cos':
+            res = snapTrigZero(Math.cos(toRad(x)));
+            fnName = state.angleUnit === 'deg' ? 'cosd' : 'cosr';
+            break;
+          case 'tan': {
+            if (state.angleUnit === 'deg' && Math.abs(((x % 180) + 180) % 180 - 90) < 1e-12) {
+              setError('Undefined');
+              return;
+            }
+            res = snapTrigZero(Math.tan(toRad(x)));
+            fnName = state.angleUnit === 'deg' ? 'tand' : 'tanr';
+            break;
+          }
+          case 'asin':
+            if (x < -1 || x > 1) { setError('Invalid input'); return; }
+            res = cleanNumber(fromRad(Math.asin(x)));
+            fnName = state.angleUnit === 'deg' ? 'asind' : 'asinr';
+            break;
+          case 'acos':
+            if (x < -1 || x > 1) { setError('Invalid input'); return; }
+            res = cleanNumber(fromRad(Math.acos(x)));
+            fnName = state.angleUnit === 'deg' ? 'acosd' : 'acosr';
+            break;
+          case 'atan':
+            res = cleanNumber(fromRad(Math.atan(x)));
+            fnName = state.angleUnit === 'deg' ? 'atand' : 'atanr';
+            break;
+          case 'sinh':
+            res = cleanNumber(Math.sinh(x));
+            break;
+          case 'cosh':
+            res = cleanNumber(Math.cosh(x));
+            break;
+          case 'tanh':
+            res = cleanNumber(Math.tanh(x));
+            break;
+          case 'asinh':
+            res = cleanNumber(Math.asinh(x));
+            fnName = 'sinh⁻¹';
+            break;
+          case 'acosh':
+            if (x < 1) { setError('Invalid input'); return; }
+            res = cleanNumber(Math.acosh(x));
+            fnName = 'cosh⁻¹';
+            break;
+          case 'atanh':
+            if (x <= -1 || x >= 1) { setError('Invalid input'); return; }
+            res = cleanNumber(Math.atanh(x));
+            fnName = 'tanh⁻¹';
+            break;
+          case 'log10':
+            if (x <= 0) { setError('Invalid input'); return; }
+            res = cleanNumber(Math.log10(x));
+            fnName = 'log';
+            break;
+          case 'ln':
+            if (x <= 0) { setError('Invalid input'); return; }
+            res = cleanNumber(Math.log(x));
+            fnName = 'ln';
+            break;
+          case 'log2':
+            if (x <= 0) { setError('Invalid input'); return; }
+            res = cleanNumber(Math.log2(x));
+            fnName = 'log2';
+            break;
+          case 'ex':
+            res = cleanNumber(Math.exp(x));
+            fnName = 'exp';
+            break;
+          case '10x':
+            res = cleanNumber(Math.pow(10, x));
+            fnName = 'powten';
+            break;
+          case 'sqr':
+            res = cleanNumber(x * x);
+            fnName = 'sqr';
+            break;
+          case 'cube':
+            res = cleanNumber(x * x * x);
+            fnName = 'cube';
+            break;
+          case 'sqrt':
+            if (x < 0) { setError('Invalid input'); return; }
+            res = cleanNumber(Math.sqrt(x));
+            fnName = 'sqrt';
+            break;
+          case 'cbrt':
+            res = cleanNumber(Math.cbrt(x));
+            fnName = 'cuberoot';
+            break;
+          case 'abs':
+            res = cleanNumber(Math.abs(x));
+            fnName = 'abs';
+            break;
+          case 'inv':
+            if (x === 0) { setError('Cannot divide by zero'); return; }
+            res = cleanNumber(1 / x);
+            fnName = 'reciproc';
+            break;
+          case 'fact':
+            res = factorial(x);
+            if (Number.isNaN(res)) { setError('Invalid input'); return; }
+            fnName = 'fact';
+            break;
+          default:
+            return;
+        }
+
+        if (Number.isNaN(res)) {
+          setError('Invalid input');
+          return;
+        }
+
+        if (state.justEvaluated) {
+          state.tokens = [];
+          state.justEvaluated = false;
+        }
+
+        state.currentInput = formatDisplay(res);
+        state.isEntering = false;
+        state.justUnary = true;
+        state.unaryLabel = fnName + '(' + rawLabel + ')';
+        render();
+      }
+
+      function handlePercent() {
+        if (state.error) return;
+        const x = getCurrentValue();
+        // If preceded by + or -, compute percentage of running base; otherwise x / 100
+        let res = cleanNumber(x / 100);
+        if (state.tokens.length >= 2) {
+          const lastOp = state.tokens[state.tokens.length - 1];
+          if (lastOp.type === 'op' && (lastOp.value === '+' || lastOp.value === '-')) {
+            const baseVal = evaluateTokens(state.tokens.slice(0, -1));
+            if (Number.isFinite(baseVal)) {
+              res = cleanNumber((baseVal * x) / 100);
+            }
+          }
+        }
+        state.currentInput = formatDisplay(res);
+        state.isEntering = false;
+        state.justUnary = true;
+        state.unaryLabel = formatDisplay(res);
+        render();
+      }
+
+      function handleBinaryOp(op) {
+        if (state.error) return;
+
+        if (state.justEvaluated) {
+          state.tokens = [{ type: 'num', value: getCurrentValue(), label: state.currentInput }];
+          state.tokens.push({ type: 'op', value: op, label: op });
+          state.justEvaluated = false;
+          state.isEntering = false;
+          state.justUnary = false;
+          state.unaryLabel = null;
+          render();
+          return;
+        }
+
+        const last = state.tokens[state.tokens.length - 1];
+
+        // If user presses a second binary operator consecutively without typing a number, replace the operator
+        if (last && last.type === 'op' && !state.isEntering && !state.justUnary) {
+          last.value = op;
+          last.label = op;
+          render();
+          return;
+        }
+
+        // If last token is ')', just push the operator
+        if (last && last.type === 'rparen' && !state.isEntering && !state.unaryLabel) {
+          state.tokens.push({ type: 'op', value: op, label: op });
+          state.isEntering = false;
+          state.justUnary = false;
+          render();
+          return;
+        }
+
+        // Push current operand then operator
+        const val = getCurrentValue();
+        const lbl = state.unaryLabel || formatDisplay(val);
+        state.tokens.push({ type: 'num', value: val, label: lbl });
+        state.tokens.push({ type: 'op', value: op, label: op });
+
+        // Live preview of partial expression if no open parens and lower/equal precedence
+        state.isEntering = false;
+        state.justUnary = false;
+        state.unaryLabel = null;
+        render();
+      }
+
+      function handleParen(p) {
+        if (state.error) clearAll();
+
+        if (p === '(') {
+          if (state.justEvaluated) {
+            state.tokens = [];
+            state.justEvaluated = false;
+          }
+          const last = state.tokens[state.tokens.length - 1];
+          // Implicit multiplication if after a number or ')'
+          if (state.isEntering || state.justUnary) {
+            const val = getCurrentValue();
+            const lbl = state.unaryLabel || formatDisplay(val);
+            state.tokens.push({ type: 'num', value: val, label: lbl });
+            state.tokens.push({ type: 'op', value: '*', label: '*' });
+          } else if (last && last.type === 'rparen') {
+            state.tokens.push({ type: 'op', value: '*', label: '*' });
+          }
+          state.tokens.push({ type: 'lparen', value: '(', label: '(' });
+          state.currentInput = '0';
+          state.isEntering = false;
+          state.justUnary = false;
+          state.unaryLabel = null;
+          render();
+          return;
+        }
+
+        if (p === ')') {
+          if (openParenCount() <= 0) return;
+          const last = state.tokens[state.tokens.length - 1];
+          if (!last || last.type === 'op' || last.type === 'lparen' || state.isEntering || state.justUnary) {
+            if (!last || last.type !== 'rparen' || state.isEntering || state.justUnary) {
+              const val = getCurrentValue();
+              const lbl = state.unaryLabel || formatDisplay(val);
+              state.tokens.push({ type: 'num', value: val, label: lbl });
+            }
+          }
+          state.tokens.push({ type: 'rparen', value: ')', label: ')' });
+
+          // Evaluate innermost closed parenthesis for live main display feedback
+          let depth = 0;
+          let startIdx = -1;
+          for (let i = state.tokens.length - 1; i >= 0; i--) {
+            if (state.tokens[i].type === 'rparen') depth++;
+            else if (state.tokens[i].type === 'lparen') {
+              depth--;
+              if (depth === 0) { startIdx = i; break; }
+            }
+          }
+          if (startIdx !== -1) {
+            const subRes = evaluateTokens(state.tokens.slice(startIdx));
+            if (Number.isFinite(subRes)) {
+              state.currentInput = formatDisplay(subRes);
+            }
+          }
+          state.isEntering = false;
+          state.justUnary = false;
+          state.unaryLabel = null;
+          render();
+        }
+      }
+
+      function handleEquals() {
+        if (state.error) return;
+
+        const evalTokens = state.tokens.slice();
+        const last = evalTokens[evalTokens.length - 1];
+
+        if (!last || last.type === 'op' || last.type === 'lparen') {
+          const val = getCurrentValue();
+          const lbl = state.unaryLabel || formatDisplay(val);
+          evalTokens.push({ type: 'num', value: val, label: lbl });
+        }
+
+        // Auto-close any open parentheses
+        let open = 0;
+        for (const t of evalTokens) {
+          if (t.type === 'lparen') open++;
+          else if (t.type === 'rparen') open--;
+        }
+        while (open > 0) {
+          evalTokens.push({ type: 'rparen', value: ')', label: ')' });
+          open--;
+        }
+
+        const result = evaluateTokens(evalTokens);
+        if (Number.isNaN(result)) {
+          setError('Error');
+          return;
+        }
+        if (!Number.isFinite(result)) {
+          setError(result > 0 ? 'Infinity' : '-Infinity');
+          return;
+        }
+
+        state.tokens = [];
+        state.currentInput = formatDisplay(result);
+        state.isEntering = false;
+        state.justEvaluated = true;
+        state.justUnary = false;
+        state.unaryLabel = null;
+        render();
+      }
+
+      function handleMemory(cmd) {
+        if (state.error && cmd !== 'MC') return;
+        const val = getCurrentValue();
+        switch (cmd) {
+          case 'MC':
+            state.memory = 0;
+            state.hasMemory = false;
+            break;
+          case 'MS':
+            state.memory = val;
+            state.hasMemory = true;
+            state.isEntering = false;
+            break;
+          case 'MR':
+            state.currentInput = formatDisplay(state.memory);
+            state.isEntering = false;
+            state.justUnary = true;
+            state.unaryLabel = null;
+            break;
+          case 'M+':
+            state.memory = cleanNumber(state.memory + val);
+            state.hasMemory = true;
+            state.isEntering = false;
+            break;
+          case 'M-':
+            state.memory = cleanNumber(state.memory - val);
+            state.hasMemory = true;
+            state.isEntering = false;
+            break;
+        }
+        render();
+      }
+
+      // Event Delegation for Keypad
+      document.querySelector('.keypad-body').addEventListener('click', function (e) {
+        const btn = e.target.closest('button.key');
+        if (!btn) return;
+
+        if (btn.dataset.digit !== undefined) {
+          handleDigit(btn.dataset.digit);
+        } else if (btn.dataset.op !== undefined) {
+          handleBinaryOp(btn.dataset.op);
+        } else if (btn.dataset.fn !== undefined) {
+          handleUnary(btn.dataset.fn);
+        } else if (btn.dataset.const !== undefined) {
+          handleConstant(btn.dataset.const);
+        } else if (btn.dataset.paren !== undefined) {
+          handleParen(btn.dataset.paren);
+        } else if (btn.dataset.mem !== undefined) {
+          handleMemory(btn.dataset.mem);
+        } else if (btn.dataset.action !== undefined) {
+          switch (btn.dataset.action) {
+            case 'clear': clearAll(); break;
+            case 'backspace': handleBackspace(); break;
+            case 'negate': handleNegate(); break;
+            case 'equals': handleEquals(); break;
+            case 'exp': handleExp(); break;
+            case 'percent': handlePercent(); break;
+          }
+        }
+      });
+
+      // Angle Mode Radio Listeners
+      radioDeg.addEventListener('change', function () {
+        if (this.checked) state.angleUnit = 'deg';
+      });
+      radioRad.addEventListener('change', function () {
+        if (this.checked) state.angleUnit = 'rad';
+      });
+
+      // Layout Toggle (Mobile-Fit vs Official 11-Col Exam View)
+      function updateLayoutButton() {
+        const isWide = window.innerWidth >= 640 || (window.innerWidth > window.innerHeight && window.innerHeight <= 520);
+        if (isWide) {
+          const isMobileForced = calcShell.classList.contains('force-mobile');
+          btnLayoutToggle.textContent = isMobileForced ? '11-Col View' : 'Mobile View';
+        } else {
+          btnLayoutToggle.textContent = state.examMode ? 'Mobile Fit' : '11-Col View';
+        }
+      }
+
+      btnLayoutToggle.addEventListener('click', function () {
+        const isWide = window.innerWidth >= 640 || (window.innerWidth > window.innerHeight && window.innerHeight <= 520);
+        if (isWide) {
+          calcShell.classList.toggle('force-mobile');
+          calcShell.classList.remove('mode-exam');
+        } else {
+          state.examMode = !state.examMode;
+          calcShell.classList.toggle('mode-exam', state.examMode);
+          calcShell.classList.remove('force-mobile');
+        }
+        updateLayoutButton();
+      });
+
+      window.addEventListener('resize', updateLayoutButton);
+
+      // Help Modal Listeners
+      btnHelp.addEventListener('click', function () {
+        helpModal.classList.add('open');
+      });
+      btnCloseHelp.addEventListener('click', function () {
+        helpModal.classList.remove('open');
+      });
+      helpModal.addEventListener('click', function (e) {
+        if (e.target === helpModal) helpModal.classList.remove('open');
+      });
+
+      // Init
+      updateLayoutButton();
+      render();
+    })();
+  </script>
+</body>
+</html>
